@@ -1,0 +1,73 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "library"
+}
+
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+model Role {
+  id             Int          @id @default(autoincrement())
+  nombre         String       @unique // Admin, Gerente, Empleado, Auditor
+  descripcion    String?
+  fecha_creacion DateTime     @default(now())
+  users          UserRole[]
+}
+
+model User {
+  id              Int          @id @default(autoincrement())
+  email           String       @unique
+  password        String
+  nombre_completo String
+  tienda_id       Int?
+  mfa_habilitado  Boolean      @default(false)
+  mfa_secret      String?
+  activo           Boolean      @default(true)
+  intentos_fallidos Int         @default(0)
+  bloqueado_hasta  DateTime?
+  fecha_creacion   DateTime     @default(now())
+  roles            UserRole[]
+  AuditLog        AuditLog[]
+}
+
+model UserRole {
+  id               Int      @id @default(autoincrement())
+  user_id          Int
+  rol_id           Int
+  asignado_por     Int?
+  fecha_asignacion DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id])
+  role Role @relation(fields: [rol_id], references: [id])
+
+  @@unique([user_id, rol_id])
+}
+
+model Product {
+  id                  Int      @id @default(autoincrement())
+  nombre              String
+  descripcion         String?
+  precio              Float
+  stock               Int      @default(0)
+  categoria           String
+  tienda_id           Int
+  es_premium          Boolean  @default(false)
+  creado_por          Int?
+  fecha_creacion      DateTime @default(now())
+  fecha_actualizacion DateTime @updatedAt
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  user_id   Int
+  action    String
+  resource  String
+  details   String?
+  timestamp DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id])
+}
